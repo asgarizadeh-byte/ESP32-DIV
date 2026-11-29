@@ -32,6 +32,9 @@ jobs:
           arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core list
+      - name: Check Board Options
+        run: |
+          arduino-cli board details --fqbn esp32:esp32:esp32s3
       - name: Install Hardware Libraries
         run: |
           arduino-cli lib update-index
