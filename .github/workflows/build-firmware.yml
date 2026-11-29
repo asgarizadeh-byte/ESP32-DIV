@@ -12,9 +12,14 @@ env:
   FLASH_MODE: qio
   PSRAM: opi
   CPU_FREQ: "240"
+  UPLOAD_SPEED: "460800"
+  USB_MODE: hwcdc
+  ERASE_FLASH: none
+  DEBUG_LEVEL: none
   DISPLAY_DRIVER: ILI9488
   DISPLAY_WIDTH: "320"
   DISPLAY_HEIGHT: "480"
+  PARTITION_SCHEME: app3M_fat9M_16MB
 
 jobs:
   hardware-config:
@@ -32,9 +37,14 @@ jobs:
           arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core list
-      - name: Check Board Options
+      - name: Check Board Configuration
         run: |
-          arduino-cli board details --fqbn esp32:esp32:esp32s3
+          arduino-cli board details --fqbn "$BOARD"
+          echo "Flash: $FLASH_SIZE"
+          echo "PSRAM: $PSRAM"
+          echo "CPU: $CPU_FREQ"
+          echo "Partition: $PARTITION_SCHEME"
+    
       - name: Install Hardware Libraries
         run: |
           arduino-cli lib update-index
@@ -47,6 +57,24 @@ jobs:
       - name: List Installed Libraries
         run: |
           arduino-cli lib list
+      - name: Check Project Dependencies
+        run: |
+          echo "=== Source Includes ==="
+          grep -rhE '^[[:space:]]*#include' \
+            ESP32-DIV --include="*.h" \
+            --include="*.cpp" --include="*.ino" | sort -u
+
+          echo "=== Bundled Library Files ==="
+          find Libraries -maxdepth 2 -type f
+
+          echo "=== Installed Libraries ==="
+          arduino-cli lib list
+
+          echo "=== Installed Cores ==="
+          arduino-cli core list    
+      - name: Check Display Configuration
+        run: |
+          grep -E '^#define (ILI9488_DRIVER|TFT_|TOUCH_CS|SPI_)' "Libraries/User_Setup v2.h"
 
       - name: Display Hardware Configuration
         run: |
@@ -65,7 +93,7 @@ jobs:
           echo "Hardware configuration files exist."
 
       - name: Upload Firmware
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: MADAN-Firmware
           path: build/*.bin
