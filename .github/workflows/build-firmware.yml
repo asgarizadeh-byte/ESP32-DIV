@@ -51,13 +51,15 @@ jobs:
       - name: Install Hardware Libraries
         run: |
           arduino-cli lib update-index
+          arduino-cli lib install "Adafruit PN532"
+          arduino-cli lib install "rc-switch"
           arduino-cli lib install "TFT_eSPI"
           arduino-cli lib install "XPT2046_Touchscreen"
-          arduino-cli lib install "Adafruit PN532"
-          arduino-cli lib install "TinyGPSPlus"
           arduino-cli lib install "PCF8574"
-          arduino-cli lib install "rc-switch"
-
+          arduino-cli lib install "TinyGPSPlus"
+          arduino-cli lib install "ArduinoJson"
+          arduino-cli lib install "arduinoFFT"
+          arduino-cli lib install "IRremoteESP8266"
       - name: List Installed Libraries
         run: |
           arduino-cli lib list
