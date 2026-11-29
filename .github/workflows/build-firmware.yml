@@ -47,7 +47,12 @@ jobs:
             "PSRAM: $PSRAM" \
             "Partition: $PARTITION_SCHEME" \
             "USB Mode: $USB_MODE"
-     
+             "USB Mode: $USB_MODE"
+
+      - name: Library Security Configuration
+        run: |
+          arduino-cli config dump
+
       - name: Install Hardware Libraries
         run: |
           arduino-cli lib update-index
@@ -62,7 +67,7 @@ jobs:
           arduino-cli lib install "IRremoteESP8266"
           arduino-cli lib install "RF24"
           arduino-cli lib install "NimBLE-Arduino"
-          arduino-cli lib install --zip-path "library.zip"
+          arduino-cli lib install --zip-path "SmartRC-CC1101-Driver-Lib-master.zip"
       - name: List Installed Libraries
         run: |
           arduino-cli lib list
