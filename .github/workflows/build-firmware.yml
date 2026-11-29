@@ -56,6 +56,7 @@ jobs:
           arduino-cli lib install "Adafruit PN532"
           arduino-cli lib install "TinyGPSPlus"
           arduino-cli lib install "PCF8574"
+          arduino-cli lib install "rc-switch"
 
       - name: List Installed Libraries
         run: |
