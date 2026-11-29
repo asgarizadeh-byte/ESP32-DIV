@@ -51,7 +51,11 @@ jobs:
       - name: Library Security Configuration
         run: |
           arduino-cli config dump
-
+      - name: Check Arduino Configuration
+        run: |
+          test -f arduino-cli.yaml
+          cat arduino-cli.yaml
+          arduino-cli config dump
       - name: Install Hardware Libraries
         run: |
           arduino-cli lib update-index
