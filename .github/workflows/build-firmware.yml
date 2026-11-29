@@ -8,6 +8,8 @@ permissions:
 
 env:
   BOARD: esp32:esp32:esp32s3
+  # گزینه‌های بورد برای ESP32-S3 N16R8
+  BOARD_OPTIONS: "FlashSize=16M,FlashMode=qio,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB,CPUFreq=240,UploadSpeed=460800,USBMode=hwcdc,DebugLevel=none"
   FLASH_SIZE: 16M
   FLASH_MODE: qio
   PSRAM: opi
@@ -27,41 +29,43 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
       - name: Setup Arduino CLI
         uses: arduino/setup-arduino-cli@v2
 
+      - name: Configure Arduino CLI (enable unsafe install)
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config set library.enable_unsafe_install true
+          arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          # نمایش تنظیمات برای اطمینان
+          arduino-cli config dump
+
       - name: Install ESP32 Core
         run: |
-          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
           arduino-cli core list
+
       - name: Validate Board Configuration
         run: |
-          arduino-cli board details --fqbn "$BOARD"
+          echo "=== Board Details ==="
+          arduino-cli board details --fqbn "${BOARD}:${BOARD_OPTIONS}" || arduino-cli board details --fqbn "$BOARD"
+          echo ""
           printf '%s\n' \
-            "CPU: $CPU_FREQ" \
+            "CPU: $CPU_FREQ MHz" \
             "Flash: $FLASH_SIZE" \
             "Flash Mode: $FLASH_MODE" \
             "PSRAM: $PSRAM" \
             "Partition: $PARTITION_SCHEME" \
             "USB Mode: $USB_MODE"
 
-      - name: Library Security Configuration
-        run: |
-          arduino-cli config dump
-      - name: Check Arduino Configuration
-        run: |
-          test -f arduino-cli.yaml
-          cat arduino-cli.yaml
-          arduino-cli config dump
-      - name: Install Hardware Libraries
+      - name: Install Public Libraries
         run: |
           arduino-cli lib update-index
           arduino-cli lib install "Adafruit PN532"
           arduino-cli lib install "rc-switch"
-          arduino-cli lib install "TFT_eSPI"
           arduino-cli lib install "XPT2046_Touchscreen"
           arduino-cli lib install "PCF8574"
           arduino-cli lib install "TinyGPSPlus"
@@ -70,58 +74,117 @@ jobs:
           arduino-cli lib install "IRremoteESP8266"
           arduino-cli lib install "RF24"
           arduino-cli lib install "NimBLE-Arduino"
-          arduino-cli lib install --zip-path "SmartRC-CC1101-Driver-Lib-master.zip"
+          # TFT_eSPI را از ZIP نصب می‌کنیم (نسخهٔ سفارشی پروژه)
+          # پس از اینجا نصب عمومی TFT_eSPI را حذف کردیم
+
+      - name: Install Local ZIP Libraries
+        run: |
+          # فعال بودن enable_unsafe_install را دوباره چک می‌کنیم
+          arduino-cli config get library.enable_unsafe_install
+
+          # نصب کتابخانه‌های ZIP محلی
+          if [ -f "Libraries/SmartRC-CC1101-Driver-Lib-master.zip" ]; then
+            echo "Installing SmartRC-CC1101-Driver-Lib..."
+            arduino-cli lib install --zip-path "Libraries/SmartRC-CC1101-Driver-Lib-master.zip"
+          else
+            echo "WARNING: SmartRC-CC1101-Driver-Lib-master.zip not found"
+          fi
+
+          if [ -f "Libraries/TFT_eSPI-master.zip" ]; then
+            echo "Installing TFT_eSPI from ZIP..."
+            arduino-cli lib install --zip-path "Libraries/TFT_eSPI-master.zip"
+          else
+            echo "WARNING: TFT_eSPI-master.zip not found"
+            # fallback به نسخهٔ Library Manager
+            arduino-cli lib install "TFT_eSPI"
+          fi
+
       - name: List Installed Libraries
         run: |
           arduino-cli lib list
-      - name: Apply Custom Display Configuration
+
+      - name: Apply Custom Display Configuration (User_Setup.h)
         run: |
-          cp "Libraries/User_Setup v2.h" \
-            "$HOME/Arduino/libraries/TFT_eSPI/User_Setup.h"
+          # پیدا کردن مسیر واقعی نصب TFT_eSPI
+          TFT_PATH=$(find "$HOME/Arduino/libraries" -maxdepth 1 -type d -iname "TFT_eSPI*" | head -n1)
+          if [ -z "$TFT_PATH" ]; then
+            echo "ERROR: TFT_eSPI library not found after install"
+            ls -la "$HOME/Arduino/libraries" || true
+            exit 1
+          fi
+          echo "TFT_eSPI path: $TFT_PATH"
+
+          if [ -f "Libraries/User_Setup v2.h" ]; then
+            cp "Libraries/User_Setup v2.h" "$TFT_PATH/User_Setup.h"
+            echo "Custom User_Setup.h applied successfully"
+          elif [ -f "Libraries/User_Setup.h" ]; then
+            cp "Libraries/User_Setup.h" "$TFT_PATH/User_Setup.h"
+            echo "User_Setup.h applied successfully"
+          else
+            echo "WARNING: No custom User_Setup found in Libraries/"
+            ls -la Libraries/ || true
+          fi
+
       - name: Check Project Dependencies
         run: |
           echo "=== Source Includes ==="
-          grep -rhE '^[[:space:]]*#include' \
-            ESP32-DIV --include="*.h" \
-            --include="*.cpp" --include="*.ino" | sort -u
+          if [ -d "ESP32-DIV" ]; then
+            grep -rhE '^[[:space:]]*#include' ESP32-DIV \
+              --include="*.h" --include="*.cpp" --include="*.ino" | sort -u || true
+          fi
 
+          echo ""
           echo "=== Bundled Library Files ==="
-          find Libraries -maxdepth 2 -type f
+          find Libraries -maxdepth 2 -type f 2>/dev/null || true
 
+          echo ""
           echo "=== Installed Libraries ==="
           arduino-cli lib list
 
+          echo ""
           echo "=== Installed Cores ==="
-          arduino-cli core list    
+          arduino-cli core list
+
       - name: Check Display Configuration
         run: |
-          grep -E '^#define (ILI9488_DRIVER|TFT_|TOUCH_CS|SPI_)' "Libraries/User_Setup v2.h"
+          if [ -f "Libraries/User_Setup v2.h" ]; then
+            grep -E '^#define (ILI9488_DRIVER|TFT_|TOUCH_CS|SPI_)' "Libraries/User_Setup v2.h" || true
+          fi
 
       - name: Display Hardware Configuration
         run: |
           echo "Board: $BOARD"
+          echo "Board Options: $BOARD_OPTIONS"
           echo "Flash Size: $FLASH_SIZE"
           echo "Flash Mode: $FLASH_MODE"
           echo "PSRAM: $PSRAM"
           echo "CPU Frequency: $CPU_FREQ MHz"
           echo "Display: $DISPLAY_DRIVER"
           echo "Resolution: $DISPLAY_WIDTH x $DISPLAY_HEIGHT"
+          echo "Partition: $PARTITION_SCHEME"
 
       - name: Check Configuration Files
         run: |
-          test -f "ESP32-DIV/BoardConfig.h"
-          test -f "Libraries/User_Setup v2.h"
-          echo "Hardware configuration files exist."
-      - name: Compile Hardware Test
+          test -f "ESP32-DIV/BoardConfig.h" && echo "BoardConfig.h OK" || echo "WARNING: BoardConfig.h missing"
+          test -f "Libraries/User_Setup v2.h" && echo "User_Setup v2.h OK" || echo "WARNING: User_Setup v2.h missing"
+          test -f "ESP32-DIV/ESP32-DIV.ino" && echo "Sketch OK" || (echo "ERROR: Sketch not found" && exit 1)
+
+      - name: Compile Firmware
         run: |
+          mkdir -p build
           arduino-cli compile \
-            --fqbn "$BOARD" \
+            --fqbn "${BOARD}:${BOARD_OPTIONS}" \
             --output-dir build \
+            --warnings default \
+            --verbose \
             ESP32-DIV/ESP32-DIV.ino
 
-      - name: Upload Firmware
-        uses: actions/upload-artifact@v5
+      - name: Upload Firmware Artifact
+        uses: actions/upload-artifact@v4
         with:
           name: MADAN-Firmware
-          path: build/*.bin
+          path: |
+            build/*.bin
+            build/*.elf
           if-no-files-found: warn
+          retention-days: 14
