@@ -26,13 +26,8 @@
 #include <esp_event_loop.h>
 #include <nvs_flash.h>
 
-// Use NimBLE for all BLE functionality, via the BleCompat shim which
-// exposes BLEDevice/BLEScan/etc as aliases to NimBLE types.
+// NimBLE only (S3 has no Classic BT / Bluedroid host headers in core 4.x)
 #include "BleCompat.h"
-
-// Controller-level API (esp_bt.h) is available on S3.
-// Bluedroid host headers (esp_bt_main.h, esp_gap_bt_api.h) are NOT
-// shipped for ESP32-S3 / C3 / C6 / H2 when the core uses NimBLE.
 #include "esp_bt.h"
 
 #if !defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32C3) \
@@ -48,7 +43,6 @@
 #include "shared.h"
 
 using namespace std;
-
 /* ───────────── Common externs ───────────── */
 extern TFT_eSPI tft;
 extern PCF8574 pcf;
