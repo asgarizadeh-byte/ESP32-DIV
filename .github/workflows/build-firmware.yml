@@ -47,7 +47,6 @@ jobs:
             "PSRAM: $PSRAM" \
             "Partition: $PARTITION_SCHEME" \
             "USB Mode: $USB_MODE"
-             "USB Mode: $USB_MODE"
 
       - name: Library Security Configuration
         run: |
