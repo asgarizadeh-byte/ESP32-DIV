@@ -37,14 +37,17 @@ jobs:
           arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core list
-      - name: Check Board Configuration
+      - name: Validate Board Configuration
         run: |
           arduino-cli board details --fqbn "$BOARD"
-          echo "Flash: $FLASH_SIZE"
-          echo "PSRAM: $PSRAM"
-          echo "CPU: $CPU_FREQ"
-          echo "Partition: $PARTITION_SCHEME"
-    
+          printf '%s\n' \
+            "CPU: $CPU_FREQ" \
+            "Flash: $FLASH_SIZE" \
+            "Flash Mode: $FLASH_MODE" \
+            "PSRAM: $PSRAM" \
+            "Partition: $PARTITION_SCHEME" \
+            "USB Mode: $USB_MODE"
+     
       - name: Install Hardware Libraries
         run: |
           arduino-cli lib update-index
@@ -57,6 +60,10 @@ jobs:
       - name: List Installed Libraries
         run: |
           arduino-cli lib list
+      - name: Apply Custom Display Configuration
+        run: |
+          cp "Libraries/User_Setup v2.h" \
+            "$HOME/Arduino/libraries/TFT_eSPI/User_Setup.h"
       - name: Check Project Dependencies
         run: |
           echo "=== Source Includes ==="
@@ -91,6 +98,12 @@ jobs:
           test -f "ESP32-DIV/BoardConfig.h"
           test -f "Libraries/User_Setup v2.h"
           echo "Hardware configuration files exist."
+      - name: Compile Hardware Test
+        run: |
+          arduino-cli compile \
+            --fqbn "$BOARD" \
+            --output-dir build \
+            ESP32-DIV/ESP32-DIV.ino
 
       - name: Upload Firmware
         uses: actions/upload-artifact@v5
