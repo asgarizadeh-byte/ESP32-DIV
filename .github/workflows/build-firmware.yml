@@ -24,15 +24,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Display hardware configuration
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install Display Libraries
         run: |
-          echo "Board: $BOARD"
-          echo "Flash Size: $FLASH_SIZE"
-          echo "Flash Mode: $FLASH_MODE"
-          echo "PSRAM: $PSRAM"
-          echo "CPU Frequency: $CPU_FREQ MHz"
-          echo "Display: $DISPLAY_DRIVER"
-          echo "Resolution: $DISPLAY_WIDTH x $DISPLAY_HEIGHT"
+          arduino-cli lib update-index
+          arduino-cli lib install "TFT_eSPI"
+          arduino-cli lib install "XPT2046_Touchscreen"
 
       - name: Check configuration files
         run: |
