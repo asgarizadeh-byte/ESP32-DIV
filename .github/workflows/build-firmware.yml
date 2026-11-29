@@ -32,12 +32,14 @@ jobs:
           arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core list
-
-      - name: Install Display Libraries
+      - name: Install Hardware Libraries
         run: |
           arduino-cli lib update-index
           arduino-cli lib install "TFT_eSPI"
           arduino-cli lib install "XPT2046_Touchscreen"
+          arduino-cli lib install "Adafruit PN532"
+          arduino-cli lib install "TinyGPSPlus"
+          arduino-cli lib install "PCF8574"
 
       - name: List Installed Libraries
         run: |
