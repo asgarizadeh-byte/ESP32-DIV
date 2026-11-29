@@ -10,12 +10,18 @@
 #include <XPT2046_Touchscreen.h>
 #include <nRF24L01.h>
 #include "BleCompat.h"
-#include "esp_bt.h"
-#include "esp_bt_main.h"
-#include "esp_gap_bt_api.h"
+#include "esp_bt.h"          // controller API — available on S3
 #include "esp_wifi.h"
 #include "shared.h"
 #include "utils.h"
+
+// Bluedroid host headers only on chips that still ship them
+#if !defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32C3) \
+ && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32H2) \
+ && !defined(CONFIG_IDF_TARGET_ESP32C2) && !defined(CONFIG_IDF_TARGET_ESP32C5)
+  #include "esp_bt_main.h"
+  #include "esp_gap_bt_api.h"
+#endif
 
 extern TFT_eSPI tft;
 extern PCF8574 pcf;
