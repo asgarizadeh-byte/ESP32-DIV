@@ -61,6 +61,7 @@ jobs:
           arduino-cli lib install "arduinoFFT"
           arduino-cli lib install "IRremoteESP8266"
           arduino-cli lib install "RF24"
+          arduino-cli lib install "NimBLE-Arduino"
       - name: List Installed Libraries
         run: |
           arduino-cli lib list
