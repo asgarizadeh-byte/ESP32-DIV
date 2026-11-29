@@ -52,3 +52,8 @@ jobs:
           test -f "ESP32-DIV/BoardConfig.h"
           test -f "Libraries/User_Setup v2.h"
           echo "Hardware configuration files exist."
+      - name: Upload Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: MADAN-Firmware
+          path: build/*.bin
