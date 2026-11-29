@@ -33,7 +33,21 @@ jobs:
           arduino-cli lib install "TFT_eSPI"
           arduino-cli lib install "XPT2046_Touchscreen"
 
-      - name: Check configuration files
+      - name: List Installed Libraries
+        run: |
+          arduino-cli lib list
+
+      - name: Display Hardware Configuration
+        run: |
+          echo "Board: $BOARD"
+          echo "Flash Size: $FLASH_SIZE"
+          echo "Flash Mode: $FLASH_MODE"
+          echo "PSRAM: $PSRAM"
+          echo "CPU Frequency: $CPU_FREQ MHz"
+          echo "Display: $DISPLAY_DRIVER"
+          echo "Resolution: $DISPLAY_WIDTH x $DISPLAY_HEIGHT"
+
+      - name: Check Configuration Files
         run: |
           test -f "ESP32-DIV/BoardConfig.h"
           test -f "Libraries/User_Setup v2.h"
