@@ -29,14 +29,21 @@
 // Use NimBLE for all BLE functionality, via the BleCompat shim which
 // exposes BLEDevice/BLEScan/etc as aliases to NimBLE types.
 #include "BleCompat.h"
+#include "esp_bt.h"   // controller API — available on ESP32-S3
 
-#include "esp_bt_main.h"
-#include "esp_gap_bt_api.h"
+// Bluedroid host headers do NOT exist for ESP32-S3 on Arduino core 4.x
+#if !defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32C3) \
+ && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32H2) \
+ && !defined(CONFIG_IDF_TARGET_ESP32C2) && !defined(CONFIG_IDF_TARGET_ESP32C5)
+  #include "esp_bt_main.h"
+  #include "esp_gap_bt_api.h"
+#endif
 
 #include "arduinoFFT.h"
 #include "ELECHOUSE_CC1101_SRC_DRV.h"
 #include "utils.h"
 #include "shared.h"
+
 
 using namespace std;
 
