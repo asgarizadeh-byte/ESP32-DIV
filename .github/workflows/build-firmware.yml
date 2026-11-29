@@ -1,0 +1,41 @@
+name: MADAN Hardware Configuration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BOARD: esp32:esp32:esp32s3
+  FLASH_SIZE: 16M
+  FLASH_MODE: qio
+  PSRAM: opi
+  CPU_FREQ: "240"
+  DISPLAY_DRIVER: ILI9488
+  DISPLAY_WIDTH: "320"
+  DISPLAY_HEIGHT: "480"
+
+jobs:
+  hardware-config:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Display hardware configuration
+        run: |
+          echo "Board: $BOARD"
+          echo "Flash Size: $FLASH_SIZE"
+          echo "Flash Mode: $FLASH_MODE"
+          echo "PSRAM: $PSRAM"
+          echo "CPU Frequency: $CPU_FREQ MHz"
+          echo "Display: $DISPLAY_DRIVER"
+          echo "Resolution: $DISPLAY_WIDTH x $DISPLAY_HEIGHT"
+
+      - name: Check configuration files
+        run: |
+          test -f "ESP32-DIV/BoardConfig.h"
+          test -f "Libraries/User_Setup v2.h"
+          echo "Hardware configuration files exist."
