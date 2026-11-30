@@ -3530,7 +3530,7 @@ static void bgBleScanTask(void* ) {
       }
       bgBleScanRunning = true;
       isScanning = true;
-      bleResults = bleScan->start(2, false);
+      bleResults = bleScan->getResults(2000, false);
       isScanning = false;
       bgBleScanRunning = false;
       if (bleResults.getCount() >= 0) {
@@ -3585,7 +3585,7 @@ void startBLEScan() {
   fullScreenUpdate = true;
   ensureBleInit();
   fgBleScanInProgress = true;
-  bleResults = bleScan->start(5, false);
+  bleResults = bleScan->getResults(5000, false);
   fgBleScanInProgress = false;
   isScanning = false;
   screenNeedsUpdate = true;
@@ -3755,7 +3755,14 @@ void displayBLEDetails() {
   if (currentIndex < 0) currentIndex = 0;
   if (currentIndex >= deviceCount) currentIndex = deviceCount - 1;
 
-  BLEAdvertisedDevice device = bleResults.getDevice(currentIndex);
+const NimBLEAdvertisedDevice* pDevice = bleResults.getDevice(currentIndex);
+if (!pDevice) {
+  isDetailView = false;
+  screenNeedsUpdate = true;
+  fullScreenUpdate = true;
+  return;
+}
+const NimBLEAdvertisedDevice& device = *pDevice;
   String deviceName = device.getName().length() > 0 ? device.getName().c_str() : "Unknown Device";
   String address = device.getAddress().toString().c_str();
   int rssi = device.getRSSI();
