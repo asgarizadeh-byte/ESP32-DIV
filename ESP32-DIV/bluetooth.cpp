@@ -3688,8 +3688,13 @@ void updateBLEList() {
     const int y = LIST_FIRST_ROW_Y + row * LIST_ROW_H;
 
     // Clear only this row (avoid overlapping next row).
+    // Clear only this row (avoid overlapping next row).
     tft.fillRect(0, y, SCREEN_WIDTH, LIST_ROW_H, TFT_BLACK);
-    BLEAdvertisedDevice device = bleResults.getDevice(idx);
+    
+    const NimBLEAdvertisedDevice* pDevice = bleResults.getDevice(idx);
+    if (!pDevice) return;
+    const NimBLEAdvertisedDevice& device = *pDevice;
+    
     String name = device.getName().length() > 0 ? device.getName().c_str() : "Unknown";
     if (name.length() > 22) name = name.substring(0, 22) + "...";
 
