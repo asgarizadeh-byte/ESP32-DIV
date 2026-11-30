@@ -2041,8 +2041,8 @@ static bool parseAppleAdv(const uint8_t* data, size_t len,
   return false;
 }
 
-class AdvCallbacks : public BLEAdvertisedDeviceCallbacks {
-  void onResult(BLEAdvertisedDevice* device) override {
+class AdvCallbacks : public NimBLEScanCallbacks {
+  void onResult(const NimBLEAdvertisedDevice* device) override {
     if (!s_scanning || !device || !device->haveManufacturerData()) {
       return;
     }
@@ -2079,7 +2079,7 @@ static AdvCallbacks s_callbacks;
 static void stopScan() {
   if (s_scan) {
     s_scan->stop();
-    s_scan->setAdvertisedDeviceCallbacks(nullptr);
+    s_scan->setScanCallbacks(nullptr);
   }
   s_scanning = false;
 }
@@ -2090,7 +2090,7 @@ static void startScan() {
     s_scan = BLEDevice::getScan();
   }
   s_scan->stop();
-  s_scan->setAdvertisedDeviceCallbacks(&s_callbacks, true);
+  s_scan->setScanCallbacks(&s_callbacks, true);
   s_scan->setActiveScan(true);
   s_scan->setInterval(80);
   s_scan->setWindow(60);
@@ -2098,7 +2098,7 @@ static void startScan() {
   s_scanning = true;
   // Non-blocking continuous scan. start(0, false) is the BLOCKING overload
   // and hangs forever with duration 0.
-  s_scan->start(0, nullptr, false);
+  s_scan->start(0, false);
 }
 
 static void clearHits() {
@@ -2313,7 +2313,7 @@ void airTagSnifferLoop() {
 
   // Keep continuous scan alive if NimBLE stopped it.
   if (s_scanning && s_scan && !s_scan->isScanning()) {
-    s_scan->start(0, nullptr, false);
+    s_scan->start(0, false);
   }
 
   if (feature_exit_requested) {
@@ -2798,8 +2798,8 @@ static void extractName(BLEAdvertisedDevice* device, char* out, size_t outSz) {
   }
 }
 
-class AdvCallbacks : public BLEAdvertisedDeviceCallbacks {
-  void onResult(BLEAdvertisedDevice* device) override {
+class AdvCallbacks : public NimBLEScanCallbacks {
+  void onResult(const NimBLEAdvertisedDevice* device) override {
     if (!s_scanning || !device) {
       return;
     }
@@ -2837,7 +2837,7 @@ static AdvCallbacks s_callbacks;
 static void stopScan() {
   if (s_scan) {
     s_scan->stop();
-    s_scan->setAdvertisedDeviceCallbacks(nullptr);
+    s_scan->setScanCallbacks(nullptr);
   }
   s_scanning = false;
 }
@@ -2848,13 +2848,13 @@ static void startScan() {
     s_scan = BLEDevice::getScan();
   }
   s_scan->stop();
-  s_scan->setAdvertisedDeviceCallbacks(&s_callbacks, true);
+  s_scan->setScanCallbacks(&s_callbacks, true);
   s_scan->setActiveScan(true);
   s_scan->setInterval(100);
   s_scan->setWindow(50);
   s_scan->setDuplicateFilter(false);
   s_scanning = true;
-  s_scan->start(0, nullptr, false);
+  s_scan->start(0, false);
 }
 
 static void clearHits() {
@@ -3104,7 +3104,7 @@ void bleSkimmerLoop() {
   }
 
   if (s_scanning && s_scan && !s_scan->isScanning()) {
-    s_scan->start(0, nullptr, false);
+    s_scan->start(0, false);
   }
 
   if (feature_exit_requested) {
@@ -9590,697 +9590,3 @@ void exit() {
   sniffer.stop();
 }
 }  // namespace BleSniffer
-namespace BleSniffer {
-
-#define SCREEN_WIDTH  240
-#define SCREENHEIGHT 320
-#define STATUS_BAR_Y_OFFSET 20
-#define STATUS_BAR_HEIGHT 16
-#define ICON_SIZE 16
-#define ICON_NUM 3
-
-static bool uiDrawn = false;
-
-static int iconX[ICON_NUM] = {170, 210, 10};
-static const unsigned char* icons[ICON_NUM] = {
-  bitmap_icon_undo,
-  bitmap_icon_eye2,
-  bitmap_icon_go_back
-};
-
-#define HEADER_HEIGHT 20
-#define STATUS_DOT_SIZE 8
-#define LINE_HEIGHT 16
-#define MAX_LINES 16
-#define MAX_DEVICES 32
-#define SCAN_INTERVAL 5000
-#define MAX_LINE_LENGTH 38
-#define BEACON_PREFIX "4c000215"
-#define ALERT_FLASH_DURATION 1000
-#define SEPARATOR_THICKNESS 1
-#define SEPARATOR_MARGIN 5
-#define Y_OFFSET 37
-
-struct Config {
-  static constexpr int tftRotation = 0;
-  static constexpr int serialBaud = 115200;
-  static constexpr int bleScanDuration = 5;
-  static constexpr int btScanDuration = 5;
-  static constexpr int maxPacketCount = 20;
-  static constexpr int minRssiThreshold = -20;
-  static constexpr int maxNewDevices = 20;
-  static constexpr int maxMfgDataLength = 31;
-  static constexpr unsigned long deviceTimeout = 30000;
-  static constexpr int maxRandomizedMacChanges = 5;
-};
-
-enum class MessageType {
-  DEVICE,
-  ALERT,
-  STATUS
-};
-
-struct DeviceInfo {
-  String mac;
-  int rssi = 0;
-  int packetCount = 0;
-  bool isSuspicious = false;
-  String deviceName;
-  String serviceUUID;
-  String beaconUUID;
-  unsigned long lastSeen = 0;
-  bool display = true;
-  bool jammingAlerted = false;
-  bool isBLE = true;
-  int macChangeCount = 0;
-};
-
-struct DisplayLine {
-  String text;
-  uint16_t color = GREEN;
-  uint16_t originalColor = GREEN;
-  bool isAlert = false;
-  unsigned long flashUntil = 0;
-  MessageType type = MessageType::DEVICE;
-};
-
-class BluetoothSniffer {
-private:
-  DeviceInfo devices[MAX_DEVICES];
-  DisplayLine displayLines[MAX_LINES];
-  int deviceCount = 0;
-  int lineNumber = 1;
-  int suspiciousCount = 0;
-  int newDevicesThisScan = 0;
-  int lastDeviceCount = -1;
-  int lastSuspiciousCount = -1;
-  bool scanning = true;
-  bool isBLEScanActive = true;
-  unsigned long lastScanTime = 0;
-  unsigned long lastFlashToggle = 0;
-  bool flashState = false;
-  BLEScan* pBLEScan = nullptr;
-  BLEAdvertisedDeviceCallbacks* bleDeviceCallbacks = nullptr;
-  static BluetoothSniffer* snifferInstance;
-
-  void releaseBleCallbacks() {
-    if (pBLEScan) {
-      pBLEScan->stop();
-      pBLEScan->setAdvertisedDeviceCallbacks(nullptr);
-    }
-    delete bleDeviceCallbacks;
-    bleDeviceCallbacks = nullptr;
-  }
-
-  static int snifferContentTop() {
-    return Y_OFFSET + HEADER_HEIGHT;
-  }
-
-  static int snifferVisibleLines() {
-    return bleMaxLinesInZone(snifferContentTop(), LINE_HEIGHT);
-  }
-
-  static bool snifferLineFits(int lineIndex) {
-    const int y = snifferContentTop() + (lineIndex * LINE_HEIGHT);
-    return y + LINE_HEIGHT <= bleContentBottom();
-  }
-
-  void initDisplay() {
-    uiDrawn = false;
-
-    float currentBatteryVoltage = readBatteryVoltage();
-    drawStatusBar(currentBatteryVoltage, true);
-    runUI();
-
-    setupTouchscreen();
-    {
-      const int bodyH = bleContentBottom() - 37;
-      if (bodyH > 0) {
-        tft.fillRect(0, 37, 240, bodyH, TFT_BLACK);
-      }
-    }
-    tft.setTextSize(1);
-    updateHeader();
-
-  }
-
-  void updateHeader() {
-    if (!scanning) return;
-    tft.fillRect(0, Y_OFFSET, tft.width(), HEADER_HEIGHT, DARK_GRAY);
-    tft.setTextColor(WHITE, DARK_GRAY);
-    tft.setCursor(5, Y_OFFSET + 6);
-    String status = isBLEScanActive ? "BLE Scanning" : "BT Scanning";
-    tft.print(status + " | Dev: " + String(deviceCount) + " Sus: " + String(suspiciousCount));
-    uint16_t dotColor = isBLEScanActive ? BLUE : GREEN;
-    tft.fillCircle(tft.width() - 10, 46, STATUS_DOT_SIZE / 2, dotColor);
-    tft.drawFastHLine(0, 56, 240, UI_LINE);
-  }
-
-  void updateDisplay() {
-    if (!scanning) return;
-    unsigned long now = millis();
-    if (now - lastFlashToggle >= 500) {
-      flashState = !flashState;
-      lastFlashToggle = now;
-    }
-    {
-      const int bodyTop = Y_OFFSET + HEADER_HEIGHT;
-      const int bodyH = bleContentBottom() - bodyTop;
-      if (bodyH > 0) {
-        tft.fillRect(0, bodyTop, tft.width(), bodyH, TFT_BLACK);
-      }
-    }
-    const int visibleLines = snifferVisibleLines();
-    for (int i = 0; i < visibleLines; i++) {
-      if (displayLines[i].text.isEmpty()) continue;
-      if (!snifferLineFits(i)) continue;
-      int y = snifferContentTop() + (i * LINE_HEIGHT);
-      uint16_t textColor = displayLines[i].originalColor;
-      if (displayLines[i].isAlert && displayLines[i].flashUntil > now) {
-        textColor = flashState ? displayLines[i].originalColor : TFT_BLACK;
-      }
-      tft.setTextColor(textColor, TFT_BLACK);
-      tft.setCursor(5, y + 2);
-      tft.print(displayLines[i].text);
-      if (displayLines[i].originalColor == ORANGE && !displayLines[i].isAlert) {
-        tft.drawRect(3, y, tft.width() - 6, LINE_HEIGHT - 2, ORANGE);
-      }
-      if (i < visibleLines - 1 && !displayLines[i + 1].text.isEmpty() &&
-          displayLines[i].type != displayLines[i + 1].type && snifferLineFits(i + 1)) {
-        int separatorY = y + LINE_HEIGHT - 1;
-        tft.drawFastHLine(SEPARATOR_MARGIN, separatorY, tft.width() - 2 * SEPARATOR_MARGIN, DARK_GRAY);
-      }
-    }
-    if (deviceCount != lastDeviceCount || suspiciousCount != lastSuspiciousCount) {
-      updateHeader();
-      lastDeviceCount = deviceCount;
-      lastSuspiciousCount = suspiciousCount;
-    }
-    if (deviceCount == 0 && lineNumber == 1) {
-      tft.setTextColor(GREEN, TFT_BLACK);
-      tft.setCursor(5, snifferContentTop() + 10);
-    }
-  }
-
-  void addLine(String text, uint16_t color, bool isAlert = false, MessageType type = MessageType::DEVICE) {
-    if (!scanning) return;
-    if (text.length() > MAX_LINE_LENGTH) {
-      text = text.substring(0, MAX_LINE_LENGTH - 3) + "...";
-    }
-    const int visibleLines = snifferVisibleLines();
-    for (int i = visibleLines - 1; i > 0; i--) {
-      displayLines[i] = displayLines[i - 1];
-    }
-    for (int i = visibleLines; i < MAX_LINES; i++) {
-      displayLines[i].text = "";
-    }
-    displayLines[0].text = text;
-    displayLines[0].color = color;
-    displayLines[0].originalColor = (type == MessageType::STATUS) ? UI_DIM_TEXT : color;
-    displayLines[0].isAlert = isAlert;
-    displayLines[0].flashUntil = isAlert ? millis() + ALERT_FLASH_DURATION : 0;
-    displayLines[0].type = type;
-    updateDisplay();
-  }
-
-  void checkSuspiciousActivity(int idx, unsigned long timestamp) {
-    auto& device = devices[idx];
-    if (device.packetCount > Config::maxPacketCount || (device.isBLE && device.rssi > Config::minRssiThreshold)) {
-      if (!device.isSuspicious) {
-        device.isSuspicious = true;
-        suspiciousCount++;
-        if (device.display && !device.jammingAlerted) {
-          String protocol = device.isBLE ? "BLE" : "BT";
-          addLine(String(lineNumber++) + " -> Jamming Suspected (" + protocol + "): " + device.mac + " T:" + String(timestamp),
-                  ORANGE, true, MessageType::ALERT);
-          device.jammingAlerted = true;
-        }
-      }
-    }
-    if (device.isBLE && isRandomizedMac(device.mac) && device.macChangeCount > Config::maxRandomizedMacChanges) {
-      device.isSuspicious = true;
-      suspiciousCount++;
-      if (device.display) {
-        addLine(String(lineNumber++) + " -> MAC Spoofing Suspected (BLE): " + device.mac + " T:" + String(timestamp),
-                ORANGE, true, MessageType::ALERT);
-      }
-    }
-  }
-
-  bool isRandomizedMac(const String& mac) {
-    String firstByte = mac.substring(0, 2);
-    char* end;
-    long value = strtol(firstByte.c_str(), &end, 16);
-    return (value & 0xC0) == 0xC0;
-  }
-
-  void processNewDevice(BLEAdvertisedDevice* bleDevice, esp_bt_gap_cb_param_t* btDevice, unsigned long timestamp, bool isBLE) {
-    if (deviceCount >= MAX_DEVICES) {
-      addLine("Max devices reached!", RED, true, MessageType::ALERT);
-      return;
-    }
-    newDevicesThisScan++;
-    auto& device = devices[deviceCount];
-    device.isBLE = isBLE;
-    if (isBLE) {
-      device.mac = bleDevice->getAddress().toString().c_str();
-      device.rssi = bleDevice->getRSSI();
-      device.deviceName = bleDevice->getName().c_str();
-      device.serviceUUID = bleDevice->getServiceUUID().toString().c_str();
-      String mfgData = bleDevice->getManufacturerData().c_str();
-      checkBeaconSpoofing(device, mfgData, timestamp);
-      checkMalformedPacket(device, mfgData, timestamp);
-    } else {
-      char macStr[18];
-      snprintf(macStr, sizeof(macStr), "%02X:%02X:%02X:%02X:%02X:%02X",
-               btDevice->disc_res.bda[0], btDevice->disc_res.bda[1], btDevice->disc_res.bda[2],
-               btDevice->disc_res.bda[3], btDevice->disc_res.bda[4], btDevice->disc_res.bda[5]);
-      device.mac = macStr;
-      device.rssi = 0;
-    }
-    device.packetCount = 1;
-    device.lastSeen = timestamp;
-    device.display = true;
-    checkMacSpoofing(device, timestamp);
-    checkSuspiciousActivity(deviceCount, timestamp);
-    if (device.display) {
-      String protocol = isBLE ? "BLE" : "BT";
-      String line = String(lineNumber++) + " -> " + device.mac + " (" + String(device.rssi) + " dBm, " + protocol + ")";
-      if (isBLE && !device.deviceName.isEmpty()) line += " N:" + device.deviceName.substring(0, 6);
-      if (isBLE && !device.serviceUUID.isEmpty()) line += " U:" + device.serviceUUID.substring(0, 8);
-      line += " T:" + String(timestamp).substring(0, 6);
-      addLine(line, device.isSuspicious ? ORANGE : GREEN, false, MessageType::DEVICE);
-    }
-    deviceCount++;
-    if (newDevicesThisScan > Config::maxNewDevices && device.display) {
-      String protocol = isBLE ? "BLE" : "BT";
-      addLine(String(lineNumber++) + " -> Flooding Detected (" + protocol + ") T:" + String(timestamp),
-              ORANGE, true, MessageType::ALERT);
-    }
-  }
-
-  void checkBeaconSpoofing(DeviceInfo& device, const String& mfgData, unsigned long timestamp) {
-    if (!device.isBLE || !mfgData.startsWith(BEACON_PREFIX)) return;
-    device.beaconUUID = mfgData.substring(4, 36);
-    for (int i = 0; i < deviceCount; i++) {
-      if (devices[i].beaconUUID == device.beaconUUID && devices[i].mac != device.mac) {
-        devices[i].isSuspicious = true;
-        device.isSuspicious = true;
-        suspiciousCount++;
-        if (device.display) {
-          addLine(String(lineNumber++) + " -> Beacon Spoofing (BLE): " + device.mac + " T:" + String(timestamp),
-                  ORANGE, true, MessageType::ALERT);
-        }
-      }
-    }
-  }
-
-  void checkMalformedPacket(DeviceInfo& device, const String& mfgData, unsigned long timestamp) {
-    if (!device.isBLE || mfgData.length() <= Config::maxMfgDataLength) return;
-    device.isSuspicious = true;
-    suspiciousCount++;
-    if (device.display) {
-      addLine(String(lineNumber++) + " -> Malformed Packet (BLE): " + device.mac + " T:" + String(timestamp),
-              ORANGE, true, MessageType::ALERT);
-    }
-  }
-
-  void checkMacSpoofing(DeviceInfo& device, unsigned long timestamp) {
-    for (int i = 0; i < deviceCount; i++) {
-      if (devices[i].mac == device.mac && i != deviceCount) {
-        devices[i].isSuspicious = true;
-        device.isSuspicious = true;
-        suspiciousCount++;
-        if (device.display) {
-          String protocol = device.isBLE ? "BLE" : "BT";
-          addLine(String(lineNumber++) + " -> Possible Spoofing (" + protocol + "): " + device.mac + " T:" + String(timestamp),
-                  ORANGE, true, MessageType::ALERT);
-        }
-      }
-    }
-  }
-
-  void cleanupDevices(unsigned long timestamp) {
-    for (int i = 0; i < deviceCount; ) {
-      if (timestamp - devices[i].lastSeen > Config::deviceTimeout) {
-        if (devices[i].isSuspicious) suspiciousCount--;
-        for (int j = i; j < deviceCount - 1; j++) {
-          devices[j] = devices[j + 1];
-        }
-        deviceCount--;
-      } else {
-        i++;
-      }
-    }
-  }
-
-  void filterByMac(const String& filterMac) {
-    for (int i = 0; i < deviceCount; i++) {
-      devices[i].display = (devices[i].mac == filterMac);
-    }
-    refreshDisplay();
-  }
-
-  void filterSuspicious() {
-    for (int i = 0; i < deviceCount; i++) {
-      devices[i].display = devices[i].isSuspicious;
-    }
-    refreshDisplay();
-  }
-
-  void refreshDisplay() {
-    for (int i = 0; i < MAX_LINES; i++) {
-      displayLines[i].text = "";
-      displayLines[i].color = GREEN;
-      displayLines[i].originalColor = GREEN;
-      displayLines[i].isAlert = false;
-      displayLines[i].flashUntil = 0;
-      displayLines[i].type = MessageType::DEVICE;
-    }
-    lineNumber = 1;
-    {
-      const int bodyTop = Y_OFFSET + HEADER_HEIGHT;
-      const int bodyH = bleContentBottom() - bodyTop;
-      if (bodyH > 0) {
-        tft.fillRect(0, bodyTop, tft.width(), bodyH, TFT_BLACK);
-      }
-    }
-    for (int i = 0; i < deviceCount; i++) {
-      if (devices[i].display) {
-        String protocol = devices[i].isBLE ? "BLE" : "BT";
-        String line = String(lineNumber++) + " -> " + devices[i].mac + " (" + String(devices[i].rssi) + " dBm, " + protocol + ")";
-        if (devices[i].isBLE && !devices[i].deviceName.isEmpty()) line += " N:" + devices[i].deviceName.substring(0, 6);
-        if (devices[i].isBLE && !devices[i].serviceUUID.isEmpty()) line += " U:" + devices[i].serviceUUID.substring(0, 8);
-        line += " T:" + String(devices[i].lastSeen).substring(0, 6);
-        addLine(line, devices[i].isSuspicious ? ORANGE : GREEN, false, MessageType::DEVICE);
-      }
-    }
-  }
-
-void runUI() {
-
-  static int iconY = STATUS_BAR_Y_OFFSET;
-
-  if (!uiDrawn) {
-    tft.drawFastHLine(0, 19, 240, UI_LINE);
-    tft.drawFastHLine(0, 36, 240, UI_LINE);
-    tft.fillRect(0, STATUS_BAR_Y_OFFSET, SCREEN_WIDTH, STATUS_BAR_HEIGHT, DARK_GRAY);
-
-    for (int i = 0; i < ICON_NUM; i++) {
-      if (icons[i] != NULL) {
-        tft.drawBitmap(iconX[i], iconY, icons[i], ICON_SIZE, ICON_SIZE, TFT_WHITE);
-      }
-    }
-    tft.drawFastHLine(0, STATUS_BAR_Y_OFFSET + STATUS_BAR_HEIGHT, SCREEN_WIDTH, UI_LINE);
-    uiDrawn = true;
-  }
-
-  static unsigned long lastAnimationTime = 0;
-  static int animationState = 0;
-  static int activeIcon = -1;
-
-  if (animationState > 0 && millis() - lastAnimationTime >= 150) {
-    if (animationState == 1) {
-      tft.drawBitmap(iconX[activeIcon], iconY, icons[activeIcon], ICON_SIZE, ICON_SIZE, TFT_WHITE);
-      animationState = 2;
-
-      switch (activeIcon) {
-        case 0:
-            deviceCount = 0;
-            suspiciousCount = 0;
-            lastDeviceCount = -1;
-            lastSuspiciousCount = -1;
-            lineNumber = 1;
-            for (int i = 0; i < MAX_LINES; i++) {
-              displayLines[i].text = "";
-              displayLines[i].color = GREEN;
-              displayLines[i].originalColor = GREEN;
-              displayLines[i].isAlert = false;
-              displayLines[i].flashUntil = 0;
-              displayLines[i].type = MessageType::DEVICE;
-            }
-            refreshDisplay();
-            addLine("Device list reset", DARK_GRAY, true, MessageType::STATUS);
-          break;
-        case 1:
-           filterSuspicious();
-          break;
-        case 2:
-           feature_exit_requested = true;
-          break;
-      }
-    } else if (animationState == 2) {
-      animationState = 0;
-      activeIcon = -1;
-    }
-    lastAnimationTime = millis();
-  }
-
-  static unsigned long lastTouchCheck = 0;
-  static bool s_headerTouchHeld = false;
-  const unsigned long touchCheckInterval = 25;
-
-  if (millis() - lastTouchCheck >= touchCheckInterval) {
-    int x = 0;
-    int y = 0;
-    int hitIcon = -1;
-    if (feature_active && readTouchXY(x, y)) {
-      if (y > STATUS_BAR_Y_OFFSET && y < STATUS_BAR_Y_OFFSET + STATUS_BAR_HEIGHT) {
-        for (int i = 0; i < ICON_NUM; i++) {
-          if (x > iconX[i] && x < iconX[i] + ICON_SIZE) {
-            if (icons[i] != NULL && animationState == 0) {
-              hitIcon = i;
-            }
-            break;
-          }
-        }
-      }
-    }
-    if (hitIcon >= 0) {
-      if (!s_headerTouchHeld) {
-        if (hitIcon == 2) {
-          feature_exit_requested = true;
-        } else {
-          tft.drawBitmap(iconX[hitIcon], iconY, icons[hitIcon], ICON_SIZE, ICON_SIZE, TFT_BLACK);
-          animationState = 1;
-          activeIcon = hitIcon;
-          lastAnimationTime = millis();
-        }
-      }
-      s_headerTouchHeld = true;
-    } else {
-      s_headerTouchHeld = false;
-    }
-    lastTouchCheck = millis();
-  }
-}
-
-public:
-  void setup() {
-    uiDrawn = false;
-
-    float currentBatteryVoltage = readBatteryVoltage();
-    drawStatusBar(currentBatteryVoltage, false);
-    runUI();
-
-    setupTouchscreen();
-
-    initDisplay();
-
-    releaseBleCallbacks();
-    ensureBleStackReady();
-    pBLEScan = BLEDevice::getScan();
-    bleDeviceCallbacks = new AdvertisedDeviceCallbacks(*this);
-    pBLEScan->setAdvertisedDeviceCallbacks(bleDeviceCallbacks);
-    pBLEScan->setActiveScan(true);
-    scanning = true;
-
-    addLine("Bluetooth Sniffer Ready", DARK_GRAY, true, MessageType::STATUS);
-    startBLEScan();
-  }
-
-  void loop() {
-    if (feature_exit_requested || featureExitButtonPressed()) {
-      feature_exit_requested = true;
-      return;
-    }
-
-    unsigned long now = millis();
-    tft.drawFastHLine(0, 19, 240, UI_LINE);
-
-    runUI();
-    if (feature_exit_requested || featureExitButtonPressed()) {
-      feature_exit_requested = true;
-      return;
-    }
-    updateStatusBar();
-    cleanupDevices(now);
-    if (scanning && now - lastScanTime >= SCAN_INTERVAL) {
-      if (isBLEScanActive) {
-        pBLEScan->stop();
-        startBTScan();
-        isBLEScanActive = false;
-      } else {
-
-        startBLEScan();
-        isBLEScanActive = true;
-      }
-      lastScanTime = now;
-    }
-    if (Serial.available()) {
-      String input = Serial.readStringUntil('\n');
-      input.trim();
-      if (input.startsWith("FILTER MAC ")) {
-        filterByMac(input.substring(11));
-      } else if (input == "FILTER SUSPICIOUS") {
-        filterSuspicious();
-      } else if (input == "RESET") {
-        deviceCount = 0;
-        suspiciousCount = 0;
-        lastDeviceCount = -1;
-        lastSuspiciousCount = -1;
-        lineNumber = 1;
-        for (int i = 0; i < MAX_LINES; i++) {
-          displayLines[i].text = "";
-          displayLines[i].color = GREEN;
-          displayLines[i].originalColor = GREEN;
-          displayLines[i].isAlert = false;
-          displayLines[i].flashUntil = 0;
-          displayLines[i].type = MessageType::DEVICE;
-        }
-        refreshDisplay();
-        addLine("Device list reset", DARK_GRAY, true, MessageType::STATUS);
-      }
-    }
-  }
-
-  class AdvertisedDeviceCallbacks : public BLEAdvertisedDeviceCallbacks {
-    BluetoothSniffer& sniffer;
-  public:
-    AdvertisedDeviceCallbacks(BluetoothSniffer& s) : sniffer(s) {}
-    void onResult(BLEAdvertisedDevice* advertisedDevice) override {
-      if (!sniffer.scanning) return;
-      String mac = advertisedDevice->getAddress().toString().c_str();
-      int rssi = advertisedDevice->getRSSI();
-      unsigned long timestamp = millis();
-      int idx = -1;
-      for (int i = 0; i < sniffer.deviceCount; i++) {
-        if (sniffer.devices[i].mac == mac && sniffer.devices[i].isBLE) {
-          idx = i;
-          break;
-        }
-      }
-      if (idx >= 0) {
-        sniffer.devices[idx].rssi = rssi;
-        sniffer.devices[idx].packetCount++;
-        sniffer.devices[idx].lastSeen = timestamp;
-        if (sniffer.isRandomizedMac(mac)) {
-          sniffer.devices[idx].macChangeCount++;
-        }
-        sniffer.checkSuspiciousActivity(idx, timestamp);
-      } else {
-        sniffer.processNewDevice(advertisedDevice, nullptr, timestamp, true);
-      }
-    }
-  };
-
-  static void btCallback(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *param) {
-    if (!snifferInstance) return;
-    if (event == ESP_BT_GAP_DISC_RES_EVT) {
-      unsigned long timestamp = millis();
-      int idx = -1;
-      char macStr[18];
-      snprintf(macStr, sizeof(macStr), "%02X:%02X:%02X:%02X:%02X:%02X",
-               param->disc_res.bda[0], param->disc_res.bda[1], param->disc_res.bda[2],
-               param->disc_res.bda[3], param->disc_res.bda[4], param->disc_res.bda[5]);
-      String mac = macStr;
-      for (int i = 0; i < snifferInstance->deviceCount; i++) {
-        if (snifferInstance->devices[i].mac == mac && !snifferInstance->devices[i].isBLE) {
-          idx = i;
-          break;
-        }
-      }
-      if (idx >= 0) {
-        snifferInstance->devices[idx].packetCount++;
-        snifferInstance->devices[idx].lastSeen = timestamp;
-        snifferInstance->checkSuspiciousActivity(idx, timestamp);
-      } else {
-        snifferInstance->processNewDevice(nullptr, param, timestamp, false);
-      }
-    }
-  }
-
-  void startBLEScan() {
-    newDevicesThisScan = 0;
-    constexpr int kScanChunkSec = 1;
-    for (int elapsed = 0; elapsed < Config::bleScanDuration; elapsed += kScanChunkSec) {
-      if (feature_exit_requested || featureExitButtonPressed()) {
-        feature_exit_requested = true;
-        if (pBLEScan) {
-          pBLEScan->stop();
-        }
-        return;
-      }
-      pBLEScan->start(kScanChunkSec, false);
-    }
-    addLine("BLE Scan Started T:" + String(millis()), DARK_GRAY, true, MessageType::STATUS);
-    updateHeader();
-  }
-
-  void startBTScan() {
-    newDevicesThisScan = 0;
-
-    addLine("Classic BT Scan Started T:" + String(millis()), DARK_GRAY, true, MessageType::STATUS);
-    updateHeader();
-  }
-
-  void setSnifferInstance() {
-    snifferInstance = this;
-  }
-
-  void stop() {
-    scanning = false;
-    snifferInstance = nullptr;
-    releaseBleCallbacks();
-  }
-};
-
-BluetoothSniffer* BluetoothSniffer::snifferInstance = nullptr;
-BluetoothSniffer sniffer;
-
-void blesnifferSetup() {
-  pauseBackgroundRadioTasks();
-  setTouchButtonInputEnabled(true);
-  bleSetExitOnlyNavLabels();
-  bleClearBody(TFT_BLACK);
-  {
-    float currentBatteryVoltage = readBatteryVoltage();
-    drawStatusBar(currentBatteryVoltage, true);
-  }
-  redrawTouchButtonBar();
-  {
-    const int bodyH = bleContentBottom() - 37;
-    if (bodyH > 0) {
-      tft.fillRect(0, 37, 240, bodyH, TFT_BLACK);
-    }
-  }
-  sniffer.setup();
-  sniffer.setSnifferInstance();
-  redrawTouchButtonBar();
-}
-
-void blesnifferLoop() {
-
-  if (feature_active && featureExitButtonPressed()) {
-    feature_exit_requested = true;
-    return;
-  }
-
-  sniffer.loop();
-}
-
-void exit() {
-
-  sniffer.stop();
-}
-}
