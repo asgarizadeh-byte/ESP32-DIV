@@ -750,10 +750,10 @@ void ptmSetup() {
   s_ptmHwReady = false;
 
 #if HAS_PCF8574_BUTTONS
-  pcf.write(BTN_UP, INPUT_PULLUP);
-  pcf.write(BTN_DOWN, INPUT_PULLUP);
-  pcf.write(BTN_LEFT, INPUT_PULLUP);
-  pcf.write(BTN_RIGHT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
 #endif
 
   featureClearContent(TFT_BLACK);
@@ -1424,10 +1424,10 @@ void beaconSpamSetup() {
   if (err != ESP_OK) Serial.printf("Promiscuous set failed: %d\n", err);
 
 #if HAS_PCF8574_BUTTONS
-  pcf.write(BTN_UP, INPUT_PULLUP);
-  pcf.write(BTN_DOWN, INPUT_PULLUP);
-  pcf.write(BTN_LEFT, INPUT_PULLUP);
-  pcf.write(BTN_RIGHT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
 #endif
 
   uiDrawn = false;
@@ -1938,10 +1938,10 @@ void deauthdetectSetup() {
   delay(100);
 
 #if HAS_PCF8574_BUTTONS
-  pcf.write(BTN_UP, INPUT_PULLUP);
-  pcf.write(BTN_DOWN, INPUT_PULLUP);
-  pcf.write(BTN_LEFT, INPUT_PULLUP);
-  pcf.write(BTN_RIGHT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
 #endif
 
   setupTouchscreen();
@@ -2647,10 +2647,10 @@ void wifiscanSetup() {
   runUI();
 
 #if HAS_PCF8574_BUTTONS
-  pcf.write(BTN_UP, INPUT_PULLUP);
-  pcf.write(BTN_DOWN, INPUT_PULLUP);
-  pcf.write(BTN_RIGHT, INPUT_PULLUP);
-  pcf.write(BTN_LEFT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
 #endif
 
   setupTouchscreen();
