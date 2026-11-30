@@ -3222,7 +3222,7 @@ void checkButtons() {
   }
 }
 
-void configureRadio(RF24 &radio, const byte* channels, size_t size) {
+void configureRadio(RF24 &radio, const uint8_t* channels, size_t size) {
   radio.setAutoAck(false);
   radio.stopListening();
   radio.setRetries(0, 0);
@@ -5127,7 +5127,7 @@ void prokillHandleNavButtons() {
   }
 }
 
-void configureRadio(RF24 &radio, const byte* channels, size_t size) {
+void configureRadio(RF24 &radio, const uint8_t* channels, size_t size) {
   radio.setAutoAck(false);
   radio.stopListening();
   radio.setRetries(0, 0);
