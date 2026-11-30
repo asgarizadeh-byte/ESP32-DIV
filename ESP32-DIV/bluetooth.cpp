@@ -2041,8 +2041,8 @@ static bool parseAppleAdv(const uint8_t* data, size_t len,
   return false;
 }
 
-class AdvCallbacks : public BLEAdvertisedDeviceCallbacks {
-  void onResult(BLEAdvertisedDevice* device) override {
+class AdvCallbacks : public NimBLEScanCallbacks {
+  void onResult(const NimBLEAdvertisedDevice* device) override {
     if (!s_scanning || !device || !device->haveManufacturerData()) {
       return;
     }
@@ -2079,7 +2079,7 @@ static AdvCallbacks s_callbacks;
 static void stopScan() {
   if (s_scan) {
     s_scan->stop();
-    s_scan->setAdvertisedDeviceCallbacks(nullptr);
+    s_scan->setScanCallbacks(nullptr);
   }
   s_scanning = false;
 }
@@ -2090,7 +2090,7 @@ static void startScan() {
     s_scan = BLEDevice::getScan();
   }
   s_scan->stop();
-  s_scan->setAdvertisedDeviceCallbacks(&s_callbacks, true);
+  s_scan->setScanCallbacks(&s_callbacks, true);
   s_scan->setActiveScan(true);
   s_scan->setInterval(80);
   s_scan->setWindow(60);
@@ -2098,7 +2098,7 @@ static void startScan() {
   s_scanning = true;
   // Non-blocking continuous scan. start(0, false) is the BLOCKING overload
   // and hangs forever with duration 0.
-  s_scan->start(0, nullptr, false);
+  s_scan->start(0, false);
 }
 
 static void clearHits() {
@@ -2313,7 +2313,7 @@ void airTagSnifferLoop() {
 
   // Keep continuous scan alive if NimBLE stopped it.
   if (s_scanning && s_scan && !s_scan->isScanning()) {
-    s_scan->start(0, nullptr, false);
+    s_scan->start(0, false);
   }
 
   if (feature_exit_requested) {
@@ -2798,8 +2798,8 @@ static void extractName(BLEAdvertisedDevice* device, char* out, size_t outSz) {
   }
 }
 
-class AdvCallbacks : public BLEAdvertisedDeviceCallbacks {
-  void onResult(BLEAdvertisedDevice* device) override {
+class AdvCallbacks : public NimBLEScanCallbacks {
+  void onResult(const NimBLEAdvertisedDevice* device) override {
     if (!s_scanning || !device) {
       return;
     }
@@ -2837,7 +2837,7 @@ static AdvCallbacks s_callbacks;
 static void stopScan() {
   if (s_scan) {
     s_scan->stop();
-    s_scan->setAdvertisedDeviceCallbacks(nullptr);
+    s_scan->setScanCallbacks(nullptr);
   }
   s_scanning = false;
 }
@@ -2848,13 +2848,13 @@ static void startScan() {
     s_scan = BLEDevice::getScan();
   }
   s_scan->stop();
-  s_scan->setAdvertisedDeviceCallbacks(&s_callbacks, true);
+  s_scan->setScanCallbacks(&s_callbacks, true);
   s_scan->setActiveScan(true);
   s_scan->setInterval(100);
   s_scan->setWindow(50);
   s_scan->setDuplicateFilter(false);
   s_scanning = true;
-  s_scan->start(0, nullptr, false);
+  s_scan->start(0, false);
 }
 
 static void clearHits() {
@@ -3104,7 +3104,7 @@ void bleSkimmerLoop() {
   }
 
   if (s_scanning && s_scan && !s_scan->isScanning()) {
-    s_scan->start(0, nullptr, false);
+    s_scan->start(0, false);
   }
 
   if (feature_exit_requested) {
@@ -3133,10 +3133,10 @@ bool jammerActive = false;
 int bluetooth_channels[] = {32, 34, 46, 48, 50, 52, 0, 1, 2, 4, 6, 8, 22, 24, 26, 28, 30, 74, 76, 78, 80};
 int ble_channels[] = {2, 26, 80};
 
-const byte BLE_channels[] = {2, 26, 80};
-byte channelGroup1[] = {2, 5, 8, 11};
-byte channelGroup2[] = {26, 29, 32, 35};
-byte channelGroup3[] = {80, 83, 86, 89};
+const uint8_t BLE_channels[] = {2, 26, 80};
+uint8_t channelGroup1[] = {2, 5, 8, 11};
+uint8_t channelGroup2[] = {26, 29, 32, 35};
+uint8_t channelGroup3[] = {80, 83, 86, 89};
 
 #define SCREEN_HEIGHT 320
 #define LINE_HEIGHT 12
@@ -4094,8 +4094,8 @@ bool isSelectButtonPressed() {
   return isButtonPressed(BTN_SELECT);
 }
 
-byte getRegister(byte r) {
-  byte c;
+uint8_t getRegister(uint8_t r) {
+  uint8_t c;
   digitalWrite(CSN, LOW);
   SPI.transfer(r & 0x1F);
   c = SPI.transfer(0);
@@ -4107,7 +4107,7 @@ bool carrierDetected() {
   return getRegister(_NRF24_RPD) & 0x01;
 }
 
-void setRegister(byte r, byte v) {
+void setRegister(uint8_t r, uint8_t v) {
   digitalWrite(CSN, LOW);
   SPI.transfer((r & 0x1F) | 0x20);
   SPI.transfer(v);
@@ -5005,19 +5005,19 @@ OperationMode currentMode = WiFi_MODULE;
 
 bool jammerActive = false;
 
-const byte bluetooth_channels[] =        {32, 34, 46, 48, 50, 52, 0, 1, 2, 4, 6, 8, 22, 24, 26, 28, 30, 74, 76, 78, 80};
-const byte ble_channels[] =              {2, 26, 80};
-const byte WiFi_channels[] =             {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
-const byte usbWireless_channels[] =      {40, 50, 60};
-const byte videoTransmitter_channels[] = {70, 75, 80};
-const byte rc_channels[] =               {1, 3, 5, 7};
-const byte zigbee_channels[] =           {11, 15, 20, 25};
-const byte nrf24_channels[] =            {76, 78, 79};
+const uint8_t bluetooth_channels[] =        {32, 34, 46, 48, 50, 52, 0, 1, 2, 4, 6, 8, 22, 24, 26, 28, 30, 74, 76, 78, 80};
+const uint8_t ble_channels[] =              {2, 26, 80};
+const uint8_t WiFi_channels[] =             {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+const uint8_t usbWireless_channels[] =      {40, 50, 60};
+const uint8_t videoTransmitter_channels[] = {70, 75, 80};
+const uint8_t rc_channels[] =               {1, 3, 5, 7};
+const uint8_t zigbee_channels[] =           {11, 15, 20, 25};
+const uint8_t nrf24_channels[] =            {76, 78, 79};
 
-const byte BLE_channels[] = {2, 26, 80};
-byte channelGroup1[] = {2, 5, 8, 11};
-byte channelGroup2[] = {26, 29, 32, 35};
-byte channelGroup3[] = {80, 83, 86, 89};
+const uint8_t BLE_channels[] = {2, 26, 80};
+uint8_t channelGroup1[] = {2, 5, 8, 11};
+uint8_t channelGroup2[] = {26, 29, 32, 35};
+uint8_t channelGroup3[] = {80, 83, 86, 89};
 
 #define SCREEN_HEIGHT 320
 #define LINE_HEIGHT 12
@@ -5523,8 +5523,8 @@ static constexpr int kHopCount = sizeof(kHopChannels) / sizeof(kHopChannels[0]);
 
 static const uint8_t kPromiscAddr[5] = {0xAA, 0xAA, 0xAA, 0xAA, 0xAA};
 
-static byte esbGetRegister(byte r) {
-  byte c;
+static uint8_t esbGetRegister(uint8_t r) {
+  uint8_t c;
   digitalWrite(CSN, LOW);
   SPI.transfer(r & 0x1F);
   c = SPI.transfer(0);
@@ -5532,7 +5532,7 @@ static byte esbGetRegister(byte r) {
   return c;
 }
 
-static void esbSetRegister(byte r, byte v) {
+static void esbSetRegister(uint8_t r, uint8_t v) {
   digitalWrite(CSN, LOW);
   SPI.transfer((r & 0x1F) | 0x20);
   SPI.transfer(v);
@@ -6400,8 +6400,8 @@ static int rpVisibleLogLines() {
 }
 static int rpSelEndY() { return kRpSelBoxTop + kRpSelBoxH - 2; }
 
-static byte rpGetRegister(byte r) {
-  byte c;
+static uint8_t rpGetRegister(uint8_t r) {
+  uint8_t c;
   digitalWrite(CSN, LOW);
   SPI.transfer(r & 0x1F);
   c = SPI.transfer(0);
@@ -6409,7 +6409,7 @@ static byte rpGetRegister(byte r) {
   return c;
 }
 
-static void rpSetRegister(byte r, byte v) {
+static void rpSetRegister(uint8_t r, uint8_t v) {
   digitalWrite(CSN, LOW);
   SPI.transfer((r & 0x1F) | 0x20);
   SPI.transfer(v);
@@ -7238,8 +7238,8 @@ static int mjVisibleLogLines() {
   return n > kMjMaxLogLines ? kMjMaxLogLines : n;
 }
 
-static byte mjGetRegister(byte r) {
-  byte c;
+static uint8_t mjGetRegister(uint8_t r) {
+  uint8_t c;
   digitalWrite(CSN, LOW);
   SPI.transfer(r & 0x1F);
   c = SPI.transfer(0);
@@ -7247,7 +7247,7 @@ static byte mjGetRegister(byte r) {
   return c;
 }
 
-static void mjSetRegister(byte r, byte v) {
+static void mjSetRegister(uint8_t r, uint8_t v) {
   digitalWrite(CSN, LOW);
   SPI.transfer((r & 0x1F) | 0x20);
   SPI.transfer(v);
@@ -8111,8 +8111,8 @@ static int injVisibleLogLines() {
   return n < 1 ? 1 : (n > kInjMaxLogLines ? kInjMaxLogLines : n);
 }
 
-static byte injGetRegister(byte r) {
-  byte c;
+static uint8_t injGetRegister(uint8_t r) {
+  uint8_t c;
   digitalWrite(CSN, LOW);
   SPI.transfer(r & 0x1F);
   c = SPI.transfer(0);
@@ -8120,7 +8120,7 @@ static byte injGetRegister(byte r) {
   return c;
 }
 
-static void injSetRegister(byte r, byte v) {
+static void injSetRegister(uint8_t r, uint8_t v) {
   digitalWrite(CSN, LOW);
   SPI.transfer((r & 0x1F) | 0x20);
   SPI.transfer(v);
@@ -8867,7 +8867,6 @@ void exit() {
   digitalWrite(CSN, HIGH);
   restoreSdAfterSharedSpi();
 }
-
 }  // namespace MouseJackInject
 
 namespace BleSniffer {
@@ -8904,7 +8903,7 @@ static const unsigned char* icons[ICON_NUM] = {
 struct Config {
   static constexpr int tftRotation = 0;
   static constexpr int serialBaud = 115200;
-  static constexpr int bleScanDuration = 5;
+  static constexpr int bleScanDuration = 5;   // seconds
   static constexpr int btScanDuration = 5;
   static constexpr int maxPacketCount = 20;
   static constexpr int minRssiThreshold = -20;
@@ -8960,13 +8959,13 @@ private:
   unsigned long lastFlashToggle = 0;
   bool flashState = false;
   BLEScan* pBLEScan = nullptr;
-  BLEAdvertisedDeviceCallbacks* bleDeviceCallbacks = nullptr;
+  NimBLEScanCallbacks* bleDeviceCallbacks = nullptr;
   static BluetoothSniffer* snifferInstance;
 
   void releaseBleCallbacks() {
     if (pBLEScan) {
       pBLEScan->stop();
-      pBLEScan->setAdvertisedDeviceCallbacks(nullptr);
+      pBLEScan->setScanCallbacks(nullptr);
     }
     delete bleDeviceCallbacks;
     bleDeviceCallbacks = nullptr;
@@ -9001,7 +9000,6 @@ private:
     }
     tft.setTextSize(1);
     updateHeader();
-
   }
 
   void updateHeader() {
@@ -9009,7 +9007,12 @@ private:
     tft.fillRect(0, Y_OFFSET, tft.width(), HEADER_HEIGHT, DARK_GRAY);
     tft.setTextColor(WHITE, DARK_GRAY);
     tft.setCursor(5, Y_OFFSET + 6);
+#if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32C3) \
+ || defined(CONFIG_IDF_TARGET_ESP32C6) || defined(CONFIG_IDF_TARGET_ESP32H2)
+    String status = "BLE Scanning";
+#else
     String status = isBLEScanActive ? "BLE Scanning" : "BT Scanning";
+#endif
     tft.print(status + " | Dev: " + String(deviceCount) + " Sus: " + String(suspiciousCount));
     uint16_t dotColor = isBLEScanActive ? BLUE : GREEN;
     tft.fillCircle(tft.width() - 10, 46, STATUS_DOT_SIZE / 2, dotColor);
@@ -9114,7 +9117,14 @@ private:
     return (value & 0xC0) == 0xC0;
   }
 
-  void processNewDevice(BLEAdvertisedDevice* bleDevice, esp_bt_gap_cb_param_t* btDevice, unsigned long timestamp, bool isBLE) {
+  void processNewDevice(const NimBLEAdvertisedDevice* bleDevice,
+#if !defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32C3) \
+ && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32H2)
+                        esp_bt_gap_cb_param_t* btDevice,
+#else
+                        void* btDevice,
+#endif
+                        unsigned long timestamp, bool isBLE) {
     if (deviceCount >= MAX_DEVICES) {
       addLine("Max devices reached!", RED, true, MessageType::ALERT);
       return;
@@ -9123,6 +9133,7 @@ private:
     auto& device = devices[deviceCount];
     device.isBLE = isBLE;
     if (isBLE) {
+      if (!bleDevice) return;
       device.mac = bleDevice->getAddress().toString().c_str();
       device.rssi = bleDevice->getRSSI();
       device.deviceName = bleDevice->getName().c_str();
@@ -9131,12 +9142,19 @@ private:
       checkBeaconSpoofing(device, mfgData, timestamp);
       checkMalformedPacket(device, mfgData, timestamp);
     } else {
+#if !defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32C3) \
+ && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32H2)
+      if (!btDevice) return;
       char macStr[18];
       snprintf(macStr, sizeof(macStr), "%02X:%02X:%02X:%02X:%02X:%02X",
                btDevice->disc_res.bda[0], btDevice->disc_res.bda[1], btDevice->disc_res.bda[2],
                btDevice->disc_res.bda[3], btDevice->disc_res.bda[4], btDevice->disc_res.bda[5]);
       device.mac = macStr;
       device.rssi = 0;
+#else
+      (void)btDevice;
+      return;
+#endif
     }
     device.packetCount = 1;
     device.lastSeen = timestamp;
@@ -9257,35 +9275,34 @@ private:
     }
   }
 
-void runUI() {
+  void runUI() {
+    static int iconY = STATUS_BAR_Y_OFFSET;
 
-  static int iconY = STATUS_BAR_Y_OFFSET;
+    if (!uiDrawn) {
+      tft.drawFastHLine(0, 19, 240, UI_LINE);
+      tft.drawFastHLine(0, 36, 240, UI_LINE);
+      tft.fillRect(0, STATUS_BAR_Y_OFFSET, SCREEN_WIDTH, STATUS_BAR_HEIGHT, DARK_GRAY);
 
-  if (!uiDrawn) {
-    tft.drawFastHLine(0, 19, 240, UI_LINE);
-    tft.drawFastHLine(0, 36, 240, UI_LINE);
-    tft.fillRect(0, STATUS_BAR_Y_OFFSET, SCREEN_WIDTH, STATUS_BAR_HEIGHT, DARK_GRAY);
-
-    for (int i = 0; i < ICON_NUM; i++) {
-      if (icons[i] != NULL) {
-        tft.drawBitmap(iconX[i], iconY, icons[i], ICON_SIZE, ICON_SIZE, TFT_WHITE);
+      for (int i = 0; i < ICON_NUM; i++) {
+        if (icons[i] != NULL) {
+          tft.drawBitmap(iconX[i], iconY, icons[i], ICON_SIZE, ICON_SIZE, TFT_WHITE);
+        }
       }
+      tft.drawFastHLine(0, STATUS_BAR_Y_OFFSET + STATUS_BAR_HEIGHT, SCREEN_WIDTH, UI_LINE);
+      uiDrawn = true;
     }
-    tft.drawFastHLine(0, STATUS_BAR_Y_OFFSET + STATUS_BAR_HEIGHT, SCREEN_WIDTH, UI_LINE);
-    uiDrawn = true;
-  }
 
-  static unsigned long lastAnimationTime = 0;
-  static int animationState = 0;
-  static int activeIcon = -1;
+    static unsigned long lastAnimationTime = 0;
+    static int animationState = 0;
+    static int activeIcon = -1;
 
-  if (animationState > 0 && millis() - lastAnimationTime >= 150) {
-    if (animationState == 1) {
-      tft.drawBitmap(iconX[activeIcon], iconY, icons[activeIcon], ICON_SIZE, ICON_SIZE, TFT_WHITE);
-      animationState = 2;
+    if (animationState > 0 && millis() - lastAnimationTime >= 150) {
+      if (animationState == 1) {
+        tft.drawBitmap(iconX[activeIcon], iconY, icons[activeIcon], ICON_SIZE, ICON_SIZE, TFT_WHITE);
+        animationState = 2;
 
-      switch (activeIcon) {
-        case 0:
+        switch (activeIcon) {
+          case 0:
             deviceCount = 0;
             suspiciousCount = 0;
             lastDeviceCount = -1;
@@ -9301,59 +9318,59 @@ void runUI() {
             }
             refreshDisplay();
             addLine("Device list reset", DARK_GRAY, true, MessageType::STATUS);
-          break;
-        case 1:
-           filterSuspicious();
-          break;
-        case 2:
-           feature_exit_requested = true;
-          break;
-      }
-    } else if (animationState == 2) {
-      animationState = 0;
-      activeIcon = -1;
-    }
-    lastAnimationTime = millis();
-  }
-
-  static unsigned long lastTouchCheck = 0;
-  static bool s_headerTouchHeld = false;
-  const unsigned long touchCheckInterval = 25;
-
-  if (millis() - lastTouchCheck >= touchCheckInterval) {
-    int x = 0;
-    int y = 0;
-    int hitIcon = -1;
-    if (feature_active && readTouchXY(x, y)) {
-      if (y > STATUS_BAR_Y_OFFSET && y < STATUS_BAR_Y_OFFSET + STATUS_BAR_HEIGHT) {
-        for (int i = 0; i < ICON_NUM; i++) {
-          if (x > iconX[i] && x < iconX[i] + ICON_SIZE) {
-            if (icons[i] != NULL && animationState == 0) {
-              hitIcon = i;
-            }
             break;
+          case 1:
+            filterSuspicious();
+            break;
+          case 2:
+            feature_exit_requested = true;
+            break;
+        }
+      } else if (animationState == 2) {
+        animationState = 0;
+        activeIcon = -1;
+      }
+      lastAnimationTime = millis();
+    }
+
+    static unsigned long lastTouchCheck = 0;
+    static bool s_headerTouchHeld = false;
+    const unsigned long touchCheckInterval = 25;
+
+    if (millis() - lastTouchCheck >= touchCheckInterval) {
+      int x = 0;
+      int y = 0;
+      int hitIcon = -1;
+      if (feature_active && readTouchXY(x, y)) {
+        if (y > STATUS_BAR_Y_OFFSET && y < STATUS_BAR_Y_OFFSET + STATUS_BAR_HEIGHT) {
+          for (int i = 0; i < ICON_NUM; i++) {
+            if (x > iconX[i] && x < iconX[i] + ICON_SIZE) {
+              if (icons[i] != NULL && animationState == 0) {
+                hitIcon = i;
+              }
+              break;
+            }
           }
         }
       }
-    }
-    if (hitIcon >= 0) {
-      if (!s_headerTouchHeld) {
-        if (hitIcon == 2) {
-          feature_exit_requested = true;
-        } else {
-          tft.drawBitmap(iconX[hitIcon], iconY, icons[hitIcon], ICON_SIZE, ICON_SIZE, TFT_BLACK);
-          animationState = 1;
-          activeIcon = hitIcon;
-          lastAnimationTime = millis();
+      if (hitIcon >= 0) {
+        if (!s_headerTouchHeld) {
+          if (hitIcon == 2) {
+            feature_exit_requested = true;
+          } else {
+            tft.drawBitmap(iconX[hitIcon], iconY, icons[hitIcon], ICON_SIZE, ICON_SIZE, TFT_BLACK);
+            animationState = 1;
+            activeIcon = hitIcon;
+            lastAnimationTime = millis();
+          }
         }
+        s_headerTouchHeld = true;
+      } else {
+        s_headerTouchHeld = false;
       }
-      s_headerTouchHeld = true;
-    } else {
-      s_headerTouchHeld = false;
+      lastTouchCheck = millis();
     }
-    lastTouchCheck = millis();
   }
-}
 
 public:
   void setup() {
@@ -9364,14 +9381,13 @@ public:
     runUI();
 
     setupTouchscreen();
-
     initDisplay();
 
     releaseBleCallbacks();
     ensureBleStackReady();
     pBLEScan = BLEDevice::getScan();
     bleDeviceCallbacks = new AdvertisedDeviceCallbacks(*this);
-    pBLEScan->setAdvertisedDeviceCallbacks(bleDeviceCallbacks);
+    pBLEScan->setScanCallbacks(bleDeviceCallbacks);
     pBLEScan->setActiveScan(true);
     scanning = true;
 
@@ -9396,15 +9412,20 @@ public:
     updateStatusBar();
     cleanupDevices(now);
     if (scanning && now - lastScanTime >= SCAN_INTERVAL) {
+#if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32C3) \
+ || defined(CONFIG_IDF_TARGET_ESP32C6) || defined(CONFIG_IDF_TARGET_ESP32H2)
+      startBLEScan();
+      isBLEScanActive = true;
+#else
       if (isBLEScanActive) {
         pBLEScan->stop();
         startBTScan();
         isBLEScanActive = false;
       } else {
-
         startBLEScan();
         isBLEScanActive = true;
       }
+#endif
       lastScanTime = now;
     }
     if (Serial.available()) {
@@ -9434,12 +9455,12 @@ public:
     }
   }
 
-  class AdvertisedDeviceCallbacks : public BLEAdvertisedDeviceCallbacks {
+  class AdvertisedDeviceCallbacks : public NimBLEScanCallbacks {
     BluetoothSniffer& sniffer;
   public:
     AdvertisedDeviceCallbacks(BluetoothSniffer& s) : sniffer(s) {}
-    void onResult(BLEAdvertisedDevice* advertisedDevice) override {
-      if (!sniffer.scanning) return;
+    void onResult(const NimBLEAdvertisedDevice* advertisedDevice) override {
+      if (!sniffer.scanning || !advertisedDevice) return;
       String mac = advertisedDevice->getAddress().toString().c_str();
       int rssi = advertisedDevice->getRSSI();
       unsigned long timestamp = millis();
@@ -9464,6 +9485,8 @@ public:
     }
   };
 
+#if !defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32C3) \
+ && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32H2)
   static void btCallback(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *param) {
     if (!snifferInstance) return;
     if (event == ESP_BT_GAP_DISC_RES_EVT) {
@@ -9489,6 +9512,7 @@ public:
       }
     }
   }
+#endif
 
   void startBLEScan() {
     newDevicesThisScan = 0;
@@ -9501,17 +9525,23 @@ public:
         }
         return;
       }
-      pBLEScan->start(kScanChunkSec, false);
+      // NimBLE 2.x: duration is milliseconds
+      pBLEScan->start(kScanChunkSec * 1000, false);
     }
     addLine("BLE Scan Started T:" + String(millis()), DARK_GRAY, true, MessageType::STATUS);
     updateHeader();
   }
 
   void startBTScan() {
+#if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32C3) \
+ || defined(CONFIG_IDF_TARGET_ESP32C6) || defined(CONFIG_IDF_TARGET_ESP32H2)
+    addLine("Classic BT not supported on this chip", DARK_GRAY, true, MessageType::STATUS);
+    updateHeader();
+#else
     newDevicesThisScan = 0;
-
     addLine("Classic BT Scan Started T:" + String(millis()), DARK_GRAY, true, MessageType::STATUS);
     updateHeader();
+#endif
   }
 
   void setSnifferInstance() {
@@ -9550,17 +9580,14 @@ void blesnifferSetup() {
 }
 
 void blesnifferLoop() {
-
   if (feature_active && featureExitButtonPressed()) {
     feature_exit_requested = true;
     return;
   }
-
   sniffer.loop();
 }
 
 void exit() {
-
   sniffer.stop();
 }
-}
+}  // namespace BleSniffer
