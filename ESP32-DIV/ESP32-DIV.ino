@@ -730,7 +730,7 @@ static bool isTouchNavSlotDown(int idx) {
 bool isPhysicalButtonPressed(int buttonPin) {
 #if HAS_PCF8574_BUTTONS
   if (getPcf8574Address() != 0) {
-    return !pcf.digitalRead(buttonPin);
+    return !pcf.read(buttonPin);
   }
 #endif
   return false;
@@ -771,7 +771,7 @@ bool isButtonPressedEdge(int buttonPin) {
 #if HAS_PCF8574_BUTTONS
   if (getPcf8574Address() != 0) {
     const int idx = buttonPin % 8;
-    const bool cur = pcf.digitalRead(buttonPin);
+    const bool cur = pcf.read(buttonPin);
     const bool edge = !cur && s_pcfButtonLastState[idx];
     s_pcfButtonLastState[idx] = cur;
     if (edge) {
