@@ -908,11 +908,11 @@ void spooferSetup() {
   pAdvertising = pServer->getAdvertising();
 
 #if HAS_PCF8574_BUTTONS
-  pcf.pinMode(BTN_UP, INPUT_PULLUP);
-  pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-  pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-  pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-  pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_SELECT, HIGH);
 #endif
 
   uiDrawn = false;
@@ -3355,11 +3355,11 @@ void blejamSetup() {
   updateTFT();
 
 #if HAS_PCF8574_BUTTONS
-  pcf.pinMode(BTN_UP, INPUT_PULLUP);
-  pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-  pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-  pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-  pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_SELECT, HIGH);
 #endif
 
   Print("[+] System Ready!", UI_WARN, true);
@@ -3948,10 +3948,10 @@ void bleScanSetup() {
   setupTouchscreen();
 
 #if HAS_PCF8574_BUTTONS
-  pcf.pinMode(BTN_UP, INPUT_PULLUP);
-  pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-  pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-  pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
 #endif
 
   ensureBleInit();
@@ -5264,11 +5264,11 @@ void prokillSetup() {
   initializeRadios();
 
 #if HAS_PCF8574_BUTTONS
-  pcf.pinMode(BTN_UP, INPUT_PULLUP);
-  pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-  pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-  pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-  pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_SELECT, HIGH);
 #endif
 
   Print("[+] System Ready!", UI_WARN, true);
