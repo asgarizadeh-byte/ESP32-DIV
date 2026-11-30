@@ -1355,11 +1355,11 @@ void ReplayAttackSetup() {
   setupTouchscreen();
 
 #if HAS_PCF8574_BUTTONS
-  pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-  pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-  pcf.pinMode(BTN_UP, INPUT_PULLUP);
-  pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-  pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_SELECT, HIGH);
 #endif
 
   sampling_period = round(1000000*(1.0/FrequencySUB));
@@ -2220,11 +2220,11 @@ void saveSetup() {
     printProfiles();
 
 #if HAS_PCF8574_BUTTONS
-    pcf.pinMode(BTN_UP, INPUT_PULLUP);
-    pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-    pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-    pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-    pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
+    pcf.write(BTN_UP, HIGH);
+    pcf.write(BTN_DOWN, HIGH);
+    pcf.write(BTN_LEFT, HIGH);
+    pcf.write(BTN_RIGHT, HIGH);
+    pcf.write(BTN_SELECT, HIGH);
 #endif
 
     subghzClearBody(TFT_BLACK);
@@ -2755,10 +2755,10 @@ void subjammerSetup() {
     randomSeed(analogRead(0));
 
 #if HAS_PCF8574_BUTTONS
-    pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-    pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-    pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-    pcf.pinMode(BTN_UP, INPUT_PULLUP);
+    pcf.write(BTN_LEFT, HIGH);
+    pcf.write(BTN_RIGHT, HIGH);
+    pcf.write(BTN_DOWN, HIGH);
+    pcf.write(BTN_UP, HIGH);
 #endif
     delay(100);
 
@@ -3621,10 +3621,10 @@ void subBruteSetup() {
   s_progressTotal = 0;
 
 #if HAS_PCF8574_BUTTONS
-  pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-  pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-  pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-  pcf.pinMode(BTN_UP, INPUT_PULLUP);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_UP, HIGH);
 #endif
   delay(100);
 
@@ -4237,11 +4237,11 @@ void Setup() {
   jdInvalidateAll();
 
 #if HAS_PCF8574_BUTTONS
-  pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-  pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-  pcf.pinMode(BTN_UP, INPUT_PULLUP);
-  pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-  pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_SELECT, HIGH);
 #endif
 
   tft.setRotation(TFT_ROTATION);
