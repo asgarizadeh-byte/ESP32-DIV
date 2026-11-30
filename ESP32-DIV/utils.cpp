@@ -815,11 +815,11 @@ bool initPcf8574Buttons() {
   Wire.begin();
   Wire.setTimeOut(50);
 
-  pcf.pinMode(BTN_UP, INPUT_PULLUP);
-  pcf.pinMode(BTN_DOWN, INPUT_PULLUP);
-  pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
-  pcf.pinMode(BTN_RIGHT, INPUT_PULLUP);
-  pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
+  pcf.write(BTN_UP, HIGH);
+  pcf.write(BTN_DOWN, HIGH);
+  pcf.write(BTN_LEFT, HIGH);
+  pcf.write(BTN_RIGHT, HIGH);
+  pcf.write(BTN_SELECT, HIGH);
 
 #if PCF8574_AUTO_DETECT
   for (uint8_t addr = PCF8574_ADDR_MIN; addr <= PCF8574_ADDR_MAX; addr++) {
@@ -943,7 +943,7 @@ bool sdMountChipSelect(uint8_t cs) {
 void initSDCard() {
 
 #ifdef SD_CD
-  pinMode(SD_CD, INPUT_PULLUP);
+  pinMode(SD_CD, HIGH);
 #endif
 
 #if !BOARD_HAS_ESP32S3
